@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tip Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#F7F5F0;--card:#FFFFFF;--ink:#1A1814;--ink2:#5C5A54;--ink3:#9C9A95;
+  --accent:#1A1814;--accent-light:#F0EDE6;
+  --green:#1D9E75;--green-light:#E1F5EE;
+  --red:#E24B4A;--red-light:#FCEBEB;
+  --border:#E8E4DC;--border-focus:#1A1814;
+  --radius:12px;
+  --mono:'DM Mono',monospace;
+  --sans:'DM Sans',sans-serif;
+  --serif:'Playfair Display',serif;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#18180F;--card:#232318;--ink:#F0EDE6;--ink2:#B4B2A9;--ink3:#6E6C67;
+    --accent:#F0EDE6;--accent-light:#2C2C1A;
+    --green:#5DCAA5;--green-light:#04342C;
+    --red:#F09595;--red-light:#501313;
+    --border:#2E2E22;--border-focus:#F0EDE6;
+  }
+}
+html{font-size:16px}
+body{
+  font-family:var(--sans);background:var(--bg);color:var(--ink);
+  min-height:100vh;padding:2.5rem 1rem 4rem;
+}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+h1{font-family:var(--serif);font-size:2.2rem;font-weight:700;letter-spacing:-0.025em;line-height:1.1}
+.app{max-width:640px;margin:0 auto}
+.header{margin-bottom:2rem}
+.header p{color:var(--ink2);font-size:14px;margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:480px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem}
+.card.full{grid-column:1/-1}
+.field+.field{margin-top:1rem}
+label{
+  display:block;font-size:11px;font-weight:600;
+  color:var(--ink2);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px
+}
+.input-wrap{position:relative}
+.prefix{
+  position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  font-family:var(--mono);font-size:13px;color:var(--ink3);pointer-events:none;
+  user-select:none;
+}
+input[type=number]{
+  width:100%;height:46px;padding:0 12px 0 38px;
+  font-family:var(--mono);font-size:15px;font-weight:500;color:var(--ink);
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  outline:none;transition:border-color .15s,box-shadow .15s;
+  -moz-appearance:textfield;appearance:textfield;
+}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]:hover{border-color:var(--ink3)}
+input[type=number]:focus{border-color:var(--border-focus);box-shadow:0 0 0 3px rgba(26,24,20,.1)}
+@media(prefers-color-scheme:dark){
+  input[type=number]:focus{box-shadow:0 0 0 3px rgba(240,237,230,.1)}
+}
+input.err{border-color:var(--red)!important;background:var(--red-light)}
+input.err:focus{box-shadow:0 0 0 3px rgba(226,75,74,.12)!important}
+.no-prefix input{padding-left:12px}
+.err-msg{
+  font-size:12px;color:var(--red);margin-top:5px;
+  min-height:18px;line-height:1.4;
+}
+.tip-presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.preset{
+  flex:1;min-width:44px;height:40px;
+  border:1px solid var(--border);border-radius:8px;
+  background:var(--bg);color:var(--ink2);
+  font-family:var(--mono);font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .15s;
+}
+.preset:hover{border-color:var(--ink3);color:var(--ink)}
+.preset.active{background:var(--accent);border-color:var(--accent);color:var(--card)}
+@media(prefers-color-scheme:dark){.preset.active{color:var(--bg)}}
+.preset:focus{outline:none;box-shadow:0 0 0 3px rgba(26,24,20,.15)}
+@media(prefers-color-scheme:dark){.preset:focus{box-shadow:0 0 0 3px rgba(240,237,230,.15)}}
+.divider{
+  display:flex;align-items:center;gap:10px;
+  grid-column:1/-1;margin:4px 0;
+}
+.divider hr{flex:1;border:none;border-top:0.5px solid var(--border)}
+.divider span{font-size:11px;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.result-card{
+  background:var(--accent);border:none;
+  border-radius:var(--radius);padding:1.5rem 1.5rem 1.25rem;
+  grid-column:1/-1;
+}
+.result-card .label{
+  font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:rgba(255,255,255,.5);margin-bottom:6px;
+}
+@media(prefers-color-scheme:dark){.result-card .label{color:rgba(24,24,15,.5)}}
+.result-card .amount{
+  font-family:var(--mono);font-size:2.5rem;font-weight:500;
+  color:#FFFFFF;letter-spacing:-0.02em;line-height:1;
+}
+@media(prefers-color-scheme:dark){.result-card .amount{color:var(--bg)}}
+.result-card .sub{
+  font-size:12px;margin-top:6px;font-family:var(--mono);
+  color:rgba(255,255,255,.45);
+}
+@media(prefers-color-scheme:dark){.result-card .sub{color:rgba(24,24,15,.4)}}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;grid-column:1/-1}
+@media(max-width:360px){.metrics{grid-template-columns:1fr}}
+.metric{
+  background:var(--card);border:0.5px solid var(--border);
+  border-radius:10px;padding:1rem 1.1rem;
+}
+.m-label{
+  font-size:11px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink3);margin-bottom:6px;
+}
+.m-val{
+  font-family:var(--mono);font-size:1.35rem;font-weight:500;
+  color:var(--ink);line-height:1;
+}
+.m-val.green{color:var(--green)}
+.m-sub{font-size:11px;color:var(--ink3);margin-top:4px;font-family:var(--mono)}
+.reset-btn{
+  width:100%;height:44px;
+  border:1px solid var(--border);border-radius:8px;
+  background:transparent;color:var(--ink2);
+  font-family:var(--sans);font-size:14px;font-weight:500;
+  cursor:pointer;transition:all .15s;
+  letter-spacing:.02em;grid-column:1/-1;margin-top:4px;
+}
+.reset-btn:hover{border-color:var(--red);color:var(--red);background:var(--red-light)}
+.reset-btn:focus{outline:none;box-shadow:0 0 0 3px rgba(226,75,74,.15);border-color:var(--red)}
+@keyframes pulse{0%{opacity:1}50%{opacity:.6}100%{opacity:1}}
+.updating{animation:pulse .18s ease}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="header">
+    <h1>Tip Calculator</h1>
+    <p>Bill splitter · Updates live as you type</p>
+  </header>
+  <div class="grid" role="main">
+    <div class="card">
+      <div class="field">
+        <label for="bill">Bill amount</label>
+        <div class="input-wrap">
+          <span class="prefix" aria-hidden="true">Rs</span>
+          <input type="number" id="bill" inputmode="decimal"
+                 placeholder="0.00" min="0" step="0.01"
+                 autocomplete="off" aria-describedby="bill-err"
+                 aria-label="Bill amount in rupees"/>
+        </div>
+        <p class="err-msg" id="bill-err" role="alert" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label for="people">Number of people</label>
+        <div class="input-wrap no-prefix">
+          <input type="number" id="people" inputmode="numeric"
+                 placeholder="1" min="1" step="1"
+                 autocomplete="off" aria-describedby="people-err"/>
+        </div>
+        <p class="err-msg" id="people-err" role="alert" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="card full">
+      <div class="field">
+        <label>Tip percentage</label>
+        <div class="tip-presets" role="group" aria-label="Tip percentage presets">
+          <button class="preset" data-val="5" type="button" aria-pressed="false">5%</button>
+          <button class="preset" data-val="10" type="button" aria-pressed="false">10%</button>
+          <button class="preset active" data-val="15" type="button" aria-pressed="true">15%</button>
+          <button class="preset" data-val="20" type="button" aria-pressed="false">20%</button>
+          <button class="preset" data-val="25" type="button" aria-pressed="false">25%</button>
+        </div>
+        <div class="input-wrap">
+          <span class="prefix" aria-hidden="true">%</span>
+          <input type="number" id="tip" inputmode="decimal"
+                 placeholder="15" min="0" max="100" step="0.5"
+                 value="15" autocomplete="off"
+                 aria-label="Custom tip percentage"
+                 aria-describedby="tip-err"/>
+        </div>
+        <p class="err-msg" id="tip-err" role="alert" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="divider" aria-hidden="true"><hr/><span>Your split</span><hr/></div>
+    <div class="result-card" role="region" aria-label="Per person amount">
+      <p class="label">Each person pays</p>
+      <p class="amount" id="per-person-amt" aria-live="polite" aria-atomic="true">Rs&nbsp;0.00</p>
+      <p class="sub" id="result-sub">Enter a bill to get started</p>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <p class="m-label">Tip total</p>
+        <p class="m-val" id="tip-total" aria-live="polite">Rs&nbsp;0.00</p>
+        <p class="m-sub" id="tip-per">— per person</p>
+      </div>
+      <div class="metric">
+        <p class="m-label">Grand total</p>
+        <p class="m-val green" id="grand-total" aria-live="polite">Rs&nbsp;0.00</p>
+        <p class="m-sub" id="grand-per">— per person</p>
+      </div>
+    </div>
+    <button class="reset-btn" id="reset-btn" type="button" aria-label="Reset all fields to defaults">Reset</button>
+  </div>
+</main>
+<script>
+const billEl=document.getElementById('bill'),tipEl=document.getElementById('tip'),peopleEl=document.getElementById('people');
+const presets=document.querySelectorAll('.preset');
+const perPersonEl=document.getElementById('per-person-amt'),resultSubEl=document.getElementById('result-sub');
+const tipTotalEl=document.getElementById('tip-total'),tipPerEl=document.getElementById('tip-per');
+const grandTotalEl=document.getElementById('grand-total'),grandPerEl=document.getElementById('grand-per');
+const billErr=document.getElementById('bill-err'),tipErr=document.getElementById('tip-err'),peopleErr=document.getElementById('people-err');
+const resetBtn=document.getElementById('reset-btn');
+
+function fmt(n){return'Rs\u00a0'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',')}
+function clearErr(el,e){el.classList.remove('err');e.textContent=''}
+function setErr(el,e,msg){el.classList.add('err');e.textContent=msg}
+
+function validate(){
+  const bRaw=billEl.value.trim(),tRaw=tipEl.value.trim(),pRaw=peopleEl.value.trim();
+  const bill=parseFloat(bRaw),tip=parseFloat(tRaw),people=parseInt(pRaw,10);
+  let bOk=false,tOk=false,pOk=false;
+
+  if(bRaw===''){clearErr(billEl,billErr)}
+  else if(isNaN(bill)||bill<=0){setErr(billEl,billErr,'Enter a positive bill amount')}
+  else if(bill>10000000){setErr(billEl,billErr,'Amount looks too large')}
+  else{clearErr(billEl,billErr);bOk=true}
+
+  if(tRaw===''){clearErr(tipEl,tipErr)}
+  else if(isNaN(tip)||tip<0){setErr(tipEl,tipErr,'Tip must be 0% or more')}
+  else if(tip>100){setErr(tipEl,tipErr,'Tip cannot exceed 100%')}
+  else{clearErr(tipEl,tipErr);tOk=true}
+
+  if(pRaw===''){clearErr(peopleEl,peopleErr)}
+  else if(isNaN(people)||people<1||!Number.isInteger(people)||parseFloat(pRaw)!==people){setErr(peopleEl,peopleErr,'Must be a whole number ≥ 1')}
+  else{clearErr(peopleEl,peopleErr);pOk=true}
+
+  const anyFilled=bRaw!==''||tRaw!==''||pRaw!=='';
+  if(bOk&&tOk&&pOk){compute(bill,tip,people)}else{clearOutput(anyFilled)}
+}
+
+function compute(bill,tipPct,people){
+  const tipAmt=bill*(tipPct/100),grand=bill+tipAmt;
+  const perPerson=Math.ceil((grand/people)*100)/100;
+  const tipPP=Math.ceil((tipAmt/people)*100)/100;
+  perPersonEl.textContent=fmt(perPerson);
+  resultSubEl.textContent=people===1?'for 1 person':'each \u00b7 '+people+' people';
+  tipTotalEl.textContent=fmt(tipAmt);
+  tipPerEl.textContent=fmt(tipPP)+' per person';
+  grandTotalEl.textContent=fmt(grand);
+  grandPerEl.textContent=fmt(perPerson)+' per person';
+  perPersonEl.classList.add('updating');
+  perPersonEl.addEventListener('animationend',()=>perPersonEl.classList.remove('updating'),{once:true});
+}
+
+function clearOutput(partial){
+  perPersonEl.textContent='Rs\u00a00.00';
+  resultSubEl.textContent=partial?'Fill all fields to calculate':'Enter a bill to get started';
+  tipTotalEl.textContent=grandTotalEl.textContent='Rs\u00a00.00';
+  tipPerEl.textContent=grandPerEl.textContent='\u2014 per person';
+}
+
+billEl.addEventListener('input',validate);
+peopleEl.addEventListener('input',validate);
+tipEl.addEventListener('input',()=>{
+  const v=parseFloat(tipEl.value);
+  presets.forEach(p=>{const on=!isNaN(v)&&parseFloat(p.dataset.val)===v;p.classList.toggle('active',on);p.setAttribute('aria-pressed',on?'true':'false')});
+  validate();
+});
+presets.forEach(btn=>btn.addEventListener('click',()=>{
+  tipEl.value=btn.dataset.val;
+  presets.forEach(p=>{const on=p===btn;p.classList.toggle('active',on);p.setAttribute('aria-pressed',on?'true':'false')});
+  clearErr(tipEl,tipErr);validate();tipEl.focus();
+}));
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  const order=[billEl,tipEl,peopleEl],idx=order.indexOf(document.activeElement);
+  if(idx!==-1&&idx<order.length-1)order[idx+1].focus();
+});
+resetBtn.addEventListener('click',()=>{
+  billEl.value='';tipEl.value='15';peopleEl.value='';
+  [billEl,tipEl,peopleEl].forEach(el=>el.classList.remove('err'));
+  [billErr,tipErr,peopleErr].forEach(e=>e.textContent='');
+  presets.forEach(p=>{const on=p.dataset.val==='15';p.classList.toggle('active',on);p.setAttribute('aria-pressed',on?'true':'false')});
+  clearOutput(false);billEl.focus();
+});
+validate();
+</script>
+</body>
+</html>
